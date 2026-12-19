@@ -16,6 +16,8 @@ const DEFAULT_SAVE: SaveData = {
   completedLevels: [],
   bestTimes: {},
   collectibles: [],
+  dailyStreak: 0,
+  lastDailyDate: '',
   settings: { ...DEFAULT_SETTINGS }
 };
 
@@ -36,6 +38,8 @@ export class SaveManager {
         completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
         bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
         collectibles: Array.isArray(parsed.collectibles) ? parsed.collectibles : [],
+        dailyStreak: typeof parsed.dailyStreak === 'number' ? parsed.dailyStreak : 0,
+        lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : '',
         settings: {
           ...DEFAULT_SETTINGS,
           ...(parsed.settings || {})
@@ -60,6 +64,27 @@ export class SaveManager {
 
   getSettings(): GameSettings {
     return this.data.settings;
+  }
+
+  getTodayKey(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  isDailyCompletedToday(): boolean {
+    return this.data.lastDailyDate === this.getTodayKey();
+  }
+
+  completeDailyChallenge(): number {
+    const today = this.getTodayKey();
+    if (this.data.lastDailyDate === today) {
+      return this.data.dailyStreak || 1;
+    }
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const nextStreak = this.data.lastDailyDate === yesterday ? (this.data.dailyStreak || 0) + 1 : 1;
+    this.data.dailyStreak = nextStreak;
+    this.data.lastDailyDate = today;
+    this.save();
+    return nextStreak;
   }
 
   updateSettings(partial: Partial<GameSettings>): void {

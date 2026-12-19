@@ -3,6 +3,7 @@ import { LEVELS } from '../gameplay/LevelManager';
 
 export interface UIActions {
   onPlayQuick: () => void;
+  onPlayDaily: () => void;
   onSelectMode: (mode: GameMode, levelId: number) => void;
   onResume: () => void;
   onRestartCheckpoint: () => void;
@@ -33,19 +34,27 @@ export class UIManager {
 
   showMainMenu(save: SaveData): void {
     this.hudEl.innerHTML = '';
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const doneToday = save.lastDailyDate === todayKey;
+    const streak = save.dailyStreak || 0;
+    const dailyLabel = doneToday
+      ? `Daily Complete ✓ (Streak: ${streak})`
+      : `Daily Challenge (Streak: ${streak})`;
     this.modalEl.innerHTML = `
       <div class="menu-screen ui-interactive">
         <div class="game-title">DEEP WATER</div>
         <div class="game-subtitle">Indoor Pool Horror Survival</div>
         <div class="menu-buttons">
           <button class="btn btn-primary" id="btn-play">Play</button>
+          <button class="btn" id="btn-daily">${dailyLabel}</button>
           <button class="btn" id="btn-modes">Select Mode</button>
-          <button class="btn" id="btn-levels">Levels (${save.unlockedLevel}/10)</button>
+          <button class="btn" id="btn-levels">Levels (${save.unlockedLevel}/${LEVELS.length})</button>
           <button class="btn" id="btn-settings">Settings</button>
         </div>
       </div>
     `;
     this.modalEl.querySelector('#btn-play')?.addEventListener('click', () => this.actions.onPlayQuick());
+    this.modalEl.querySelector('#btn-daily')?.addEventListener('click', () => this.actions.onPlayDaily());
     this.modalEl.querySelector('#btn-modes')?.addEventListener('click', () => this.showModeSelect(save));
     this.modalEl.querySelector('#btn-levels')?.addEventListener('click', () => this.showLevelSelect(save, 'runner'));
     this.modalEl.querySelector('#btn-settings')?.addEventListener('click', () =>

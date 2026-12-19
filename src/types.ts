@@ -15,6 +15,8 @@ export interface SaveData {
   completedLevels: number[];
   bestTimes: Record<number, number>;
   collectibles: string[];
+  dailyStreak?: number;
+  lastDailyDate?: string;
   settings: GameSettings;
 }
 

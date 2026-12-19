@@ -32,6 +32,7 @@ export class Game {
 
   private state: GameState = 'MENU';
   private mode: GameMode = 'runner';
+  private isDailyRun = false;
   private currentLevel: LevelDef = LEVELS[0];
   private checkpointPos: [number, number, number] = [0, 2, 0];
   private levelTime = 0;
@@ -58,8 +59,20 @@ export class Game {
     this.mobile = new MobileControls(uiRoot, this.input);
 
     this.ui = new UIManager(uiRoot, {
-      onPlayQuick: () => this.startLevel('runner', this.save.getData().unlockedLevel),
-      onSelectMode: (mode, id) => this.startLevel(mode, id),
+      onPlayQuick: () => {
+        this.isDailyRun = false;
+        this.startLevel('runner', this.save.getData().unlockedLevel);
+      },
+      onPlayDaily: () => {
+        this.isDailyRun = true;
+        const dayIndex = Math.floor(Date.now() / 86400000);
+        const dailyLevelId = (dayIndex % LEVELS.length) + 1;
+        this.startLevel('runner', dailyLevelId);
+      },
+      onSelectMode: (mode, id) => {
+        this.isDailyRun = false;
+        this.startLevel(mode, id);
+      },
       onResume: () => this.resumeGame(),
       onRestartCheckpoint: () => this.restartCheckpoint(),
       onRestartLevel: () => this.startLevel(this.mode, this.currentLevel.id),
@@ -245,6 +258,10 @@ export class Game {
     this.cg.gameplayStop();
     if (this.mode === 'runner') {
       this.save.completeLevel(this.currentLevel.id, this.levelTime);
+      if (this.isDailyRun) {
+        this.save.completeDailyChallenge();
+        this.cg.happytime();
+      }
     }
     this.ui.showVictory(this.currentLevel.id, this.levelTime, this.mode);
   }
